@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hull · 3D Blender AI Engine</title>
+<meta name="description" content="Hull reads frontend GLB files directly and pairs Blender motion design skills with RGP, our AI video engine, plus a self-learning memory loop built to run locally.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000042'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%230fb99a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --tabs-h: 56px;
+    --bg: #ffffff;
+    --ink: #0d1020;
+    --navy: #000042;
+    --muted: #5c6376;
+    --line: #e4e7ee;
+    --soft: #f4f6f9;
+    --accent: #0fb99a;
+    --accent-ink: #0b6b58;
+    --warn-bg: #fffaf0;
+    --warn-line: #ead9ae;
+    --bad: #b3261e;
+    --display: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--tabs-h) + 16px); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--display); font-size: 16px; line-height: 1.5; padding-inline: clamp(16px, 4vw, 48px); padding-block: 0 72px; -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgba(15, 185, 154, 0.28); color: var(--navy); }
+  * { scrollbar-width: thin; scrollbar-color: #c9cedb transparent; }
+  a { color: var(--navy); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: 1180px; margin-inline: auto; }
+  [hidden] { display: none !important; }
+
+  /* ---------- type ---------- */
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  .eyebrow i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(15, 185, 154, 0.16); flex: none; }
+  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 600; color: var(--navy); margin: 0 0 18px; text-wrap: balance; }
+  h2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.15; letter-spacing: -0.022em; font-weight: 600; color: var(--navy); margin: 0 0 10px; text-wrap: balance; }
+  h3 { font-size: 18px; letter-spacing: -0.01em; font-weight: 600; color: var(--navy); margin: 0 0 6px; }
+  p { margin: 0 0 14px; text-wrap: pretty; }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 62ch; margin: 0; text-wrap: pretty; }
+  .prose { max-width: 68ch; }
+  .muted { color: var(--muted); }
+  code { font-family: var(--mono); font-size: 0.88em; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+
+  /* ---------- tabs ---------- */
+  .tabbar { position: sticky; top: 0; z-index: 10; height: var(--tabs-h); background: var(--bg); border-bottom: 1px solid var(--line); display: flex; align-items: stretch; min-width: 0; }
+  .tabs { display: flex; gap: clamp(18px, 3vw, 34px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; min-width: 0; padding-right: 24px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin: 0 0 -1px; padding: 0 2px; font: 600 15px/1 var(--display); letter-spacing: -0.005em; color: var(--muted); cursor: pointer; min-width: 44px; white-space: nowrap; transition: color .15s ease, border-color .15s ease; flex: none; }
+  .tab:hover { color: var(--navy); }
+  .tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--navy); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+  .panel { padding-top: 44px; }
+  .panel > header { margin-bottom: 8px; }
+  .sec { margin-top: 64px; }
+  .sec > h2 + .lede, .sec > h2 + p { margin-top: 0; }
+
+  /* ---------- layouts & lists ---------- */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 56px; align-items: start; }
+  .split.media-left { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
+  .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
+  .facts li { display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .facts li:last-child { border-bottom: 1px solid var(--line); }
+  .facts .k { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+  .facts .v { min-width: 0; }
+  .bul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; font-size: 16px; max-width: 68ch; }
+  .bul li { padding-left: 20px; position: relative; }
+  .bul li::before { content: ""; position: absolute; left: 0; top: 0.78em; width: 9px; height: 1px; background: var(--navy); }
+  .callout { border: 1px solid var(--line); background: var(--soft); border-radius: 12px; padding: 18px 20px; max-width: 78ch; }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* ---------- tables ---------- */
+  .tablewrap { margin-top: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  thead th { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--navy); padding-top: 8px; white-space: nowrap; }
+  tbody th { font-weight: 600; color: var(--navy); }
+
+  /* ---------- chips & steps ---------- */
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; border: 1px solid var(--line); color: var(--ink); background: var(--bg); max-width: 100%; }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+  .chip.plain::before { display: none; }
+  .chip.plain { padding-inline: 9px; }
+  .chip.pick { border-color: var(--accent); color: var(--accent-ink); }
+  .chip.warn::before { background: #e3a21a; }
+  .chip.bad::before { background: var(--bad); }
+  .chip.plan::before { background: #b4b9c6; }
+
+  .steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
+  .steps li { border-top: 2px solid var(--navy); padding: 14px 0 24px; }
+  .steps .when { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--muted); display: block; margin-bottom: 4px; }
+  .steps strong { display: block; color: var(--navy); font-size: 17px; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .steps span.d { font-size: 14px; color: var(--muted); display: block; }
+
+  /* ---------- code ---------- */
+  .code { margin: 14px 0 0; background: var(--navy); color: #e7ecff; border-radius: 12px; padding: 18px 20px; font: 400 13px/1.68 var(--mono); overflow-x: auto; max-width: 100%; }
+  .code .c { color: #8c97c4; }
+  .code .k { color: #5ce1c6; }
+
+  /* ---------- SVG graphs ---------- */
+  .graphdef { color: var(--navy); font-size: clamp(18px, 2.2vw, 24px); line-height: 1.3; max-width: 56ch; }
+  .graph { margin-top: 22px; }
+  .graph svg { display: block; width: 100%; height: auto; max-width: 1120px; }
+  .graph .g-v { display: none; max-width: 360px; }
+  .gn rect { fill: var(--bg); stroke: var(--navy); stroke-width: 1.5; }
+  .gn.cfg rect { fill: var(--soft); stroke: #8d95aa; stroke-dasharray: 5 4; }
+  .gn.hero rect { fill: var(--navy); stroke: var(--navy); }
+  .gn.mem rect { fill: #fff; stroke: var(--accent); stroke-width: 2; }
+  .gn text { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+  .gn text.t { font-family: var(--display); font-size: 14px; font-weight: 600; fill: var(--navy); }
+  .gn.hero text.t { fill: #ffffff; }
+  .gn.hero text.s { fill: #c6d0ee; }
+  .gn text.h { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .gn text.v { fill: var(--ink); }
+  .gl { stroke: var(--navy); stroke-width: 1.5; fill: none; }
+  .gl.d { stroke: #8d95aa; stroke-dasharray: 4 4; }
+  .gl.teal { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .ga { fill: var(--navy); }
+  .ga.teal { fill: var(--accent); }
+
+  /* ---------- interactive wiring ---------- */
+  .wire { margin-top: 28px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; align-items: stretch; }
+  .lane { position: relative; min-width: 0; padding: 0 26px 0 0; display: flex; flex-direction: column; }
+  .lane:last-child { padding-right: 0; }
+  .lane:not(:last-child)::after { content: ""; position: absolute; right: 4px; top: 22px; width: 18px; height: 18px; border-top: 2px solid var(--navy); border-right: 2px solid var(--navy); transform: rotate(45deg) scale(.7); transform-origin: center; }
+  .lane-h { border-top: 2px solid var(--navy); padding: 12px 0 4px; min-height: 118px; }
+  .lane-h b { display: block; font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); }
+  .io { display: block; font-family: var(--mono); font-size: 11px; line-height: 1.45; color: var(--muted); margin-top: 6px; }
+  .io span { color: var(--ink); }
+  .nodes { display: grid; gap: 8px; margin: 14px 0; align-content: start; flex: 1; }
+  .node { appearance: none; text-align: left; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: 500 12px/1.35 var(--mono); color: var(--ink); min-height: 44px; position: relative; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; overflow-wrap: anywhere; }
+  .node small { display: block; font: 400 12px/1.35 var(--display); color: var(--muted); margin-top: 3px; letter-spacing: 0; }
+  .node:hover { border-color: #aab1c5; background: var(--soft); }
+  .node[aria-pressed="true"] { border-color: var(--navy); background: var(--soft); box-shadow: 0 1px 0 var(--navy); }
+  .node.soon { border-style: dashed; }
+  .node + .node::before { content: ""; position: absolute; left: 18px; top: -9px; width: 1px; height: 9px; background: #aab1c5; }
+  .spine { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px 20px; align-items: start; }
+  .spine .k { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 12px; }
+  .spine .nodes { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .detail { margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); padding: 22px 24px; min-height: 170px; scroll-margin-top: calc(var(--tabs-h) + 12px); }
+  .detail h3 { font-family: var(--mono); font-weight: 500; font-size: 17px; margin: 0 0 2px; word-break: break-word; }
+  .detail .path { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 14px; word-break: break-all; }
+  .detail dl { margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 20px; max-width: 86ch; }
+  .detail dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+  .detail dd { margin: 0; font-size: 15px; }
+  .hintline { font-size: 13px; color: var(--muted); font-family: var(--mono); margin-top: 18px; }
+
+  /* ---------- video cards ---------- */
+  .chapter { margin-top: 64px; }
+  .chapter:first-of-type { margin-top: 36px; }
+  .chapter-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+  .chapter-h .fnum { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--muted); flex: none; }
+  .chapter-h h2 { margin: 0; }
+  .chapter .story { max-width: 70ch; color: var(--muted); margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 26px; }
+  .clip { margin: 0; min-width: 0; }
+  .vid { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--soft); border: 1px solid var(--line); cursor: zoom-in; }
+  .vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--soft); }
+  .pp { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.9); color: var(--navy); cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0, 0, 42, 0.18); }
+  .pp svg { width: 14px; height: 14px; fill: currentColor; }
+  .vid:focus-visible, .pp:focus-visible, .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .cap-title { display: block; font-weight: 600; color: var(--navy); font-size: 15px; letter-spacing: -0.005em; }
+  .cap-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em; color: var(--muted); }
+  .cap-text { display: block; margin: 0; line-height: 1.45; }
+  .dlrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--navy); color: #fff; border: 0; border-radius: 8px; font: 600 13px/1 var(--display); padding: 10px 14px; min-height: 40px; cursor: pointer; }
+  .btn:hover { background: #0a0a5c; }
+  .btn.ghost { background: var(--bg); color: var(--navy); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: #aab1c5; background: var(--soft); }
+
+  dialog { border: 0; padding: 0; background: transparent; max-width: min(92vmin, 760px); width: 92vmin; overflow: visible; }
+  dialog::backdrop { background: rgba(8, 10, 24, 0.74); }
+  dialog video { width: 100%; aspect-ratio: 1 / 1; max-height: 86vh; object-fit: contain; border-radius: 12px; background: #000; display: block; }
+  dialog .dcap { margin: 10px 0 0; color: #fff; font-size: 14px; max-width: 60ch; }
+  .close { position: absolute; top: -44px; right: 0; border: 0; background: transparent; color: #fff; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; cursor: pointer; padding: 10px 0; min-height: 44px; }
+
+  .foot { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.7; max-width: 90ch; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1100px) {
+    .wire { grid-template-columns: 1fr; gap: 0; }
+    .lane { padding: 0 0 38px; }
+    .lane-h { min-height: 0; }
+    .lane:last-child { padding-bottom: 0; }
+    .lane:not(:last-child)::after { right: auto; left: 6px; top: auto; bottom: 8px; transform: rotate(135deg) scale(.7); }
+    .nodes { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); flex: none; }
+    .node + .node::before { display: none; }
+    .spine .nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .graph .g-h { display: none; }
+    .graph .g-v { display: block; margin-inline: auto; }
+    :root { --tabs-h: 52px; }
+    body { padding-block: 0 56px; }
+    .panel { padding-top: 28px; }
+    .sec { margin-top: 48px; }
+    .split, .split.media-left { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 18px; }
+    .facts li { grid-template-columns: minmax(0, 1fr); }
+    .spine { grid-template-columns: minmax(0, 1fr); }
+    .spine .k { padding-top: 0; }
+    .tablewrap { overflow: visible; }
+    table.stack, table.stack tbody, table.stack tr, table.stack th, table.stack td { display: block; }
+    table.stack thead { display: none; }
+    table.stack tr { padding: 16px 0 6px; border-bottom: 1px solid var(--line); }
+    table.stack th, table.stack td { border: 0; padding: 0 0 10px; }
+    table.stack td::before { content: attr(data-label); display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .spine .nodes { grid-template-columns: minmax(0, 1fr); }
+    .detail dl { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="tabbar" aria-label="Sections">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
+      <button class="tab" role="tab" id="tab-wiring" aria-controls="panel-wiring" aria-selected="false" data-tab="wiring" tabindex="-1">Wiring</button>
+      <button class="tab" role="tab" id="tab-memory" aria-controls="panel-memory" aria-selected="false" data-tab="memory" tabindex="-1">Self-Learning</button>
+      <button class="tab" role="tab" id="tab-use-cases" aria-controls="panel-use-cases" aria-selected="false" data-tab="use-cases" tabindex="-1">Use Cases</button>
+      <button class="tab" role="tab" id="tab-roadmap" aria-controls="panel-roadmap" aria-selected="false" data-tab="roadmap" tabindex="-1">Why Local &amp; Next</button>
+    </div>
+  </nav>
+
+  <!-- ==================== TAB 1: OVERVIEW ==================== -->
+  <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <header>
+      <p class="eyebrow"><i></i>Project Hull · 3D Blender AI Engine</p>
+      <h1>Hull: turning frontend 3D files into motion design.</h1>
+      <p class="lede">Every eyewear SKU already ships a <code>.glb</code> file to power 3D Try-On and 360° preview. Hull reads that same file straight from the storefront and pairs Blender automation with RGP, our AI video engine, to render repeatable product motion.</p>
+    </header>
+
+    <div class="sec">
+      <h2>Why “Hull”?</h2>
+      <div class="callout">
+        <p><strong>Named after Chuck Hull</strong> (Charles W. Hull, born May 12, 1939) — American inventor, co-founder, executive vice president, and chief technology officer for regenerative medicine at <strong>3D Systems</strong>. He invented the <strong>SLA 3D printer</strong>, the first commercial rapid-prototyping technology, and the widely used <strong>STL file format</strong>.</p>
+        <p style="margin-top:10px" class="muted">Chuck Hull turned digital 3D geometry into a repeatable manufacturing standard. <strong>Project Hull</strong> turns digital <code>.glb</code> product files into a repeatable motion-design standard.</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>The problem statement</h2>
+      <p class="prose">3D product motion used to depend on manual artist hours, while live <code>.glb</code> previews on the storefront dragged down page loads. Both bottlenecks share the same asset: the product’s 3D geometry.</p>
+      <div class="split" style="margin-top:22px">
+        <ul class="bul">
+          <li><strong>Old Blender process is slow &amp; time-dependent:</strong> Every new SKU needs scene setup, pivot rigging, studio lighting, keyframe tweaking, and long manual renders.</li>
+          <li><strong>Person-dependent:</strong> Camera feel, pacing, and hinge timing change from artist to artist—and stall whenever a specialist isn’t free.</li>
+          <li><strong>Tech hangs on heavy GLBs:</strong> <code>.glb</code> files are the key asset behind how product pages load interactive 3D previews. Unoptimized meshes stall mobile page loads, spike WebGL memory, and hang browsers when shoppers tap 3D Try-On or 360° Preview.</li>
+        </ul>
+        <div class="tablewrap" style="margin-top:0">
+          <table class="stack">
+            <thead><tr><th>Dimension</th><th>Old Blender + Live GLB</th><th>Hull + RGP Engine</th></tr></thead>
+            <tbody>
+              <tr><th>3D Input</th><td data-label="Old">Artists rebuild or re-prep CAD per frame</td><td data-label="Hull">Reads the exact frontend <code>.glb</code></td></tr>
+              <tr><th>Speed &amp; Scale</th><td data-label="Old">Hours per SKU; linear manual effort</td><td data-label="Hull">Repeatable motion skills + batch render</td></tr>
+              <tr><th>Consistency</th><td data-label="Old">Person-dependent camera &amp; lighting</td><td data-label="Hull">Locked studio lookdev + memory rules</td></tr>
+              <tr><th>Page Load</th><td data-label="Old">Heavy WebGL stalls mobile PDPs</td><td data-label="Hull">Crisp, lightweight MP4 video loops</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>What apps actually run when a user clicks “3D Try-On” or “360° Preview”</h2>
+      <p class="prose">When a shopper taps 3D Try-On or 360° Preview on a product page, the frontend calls a loader that fetches that SKU’s <code>.glb</code> file over HTTPS and mounts it into WebGL or AR. That means the clean 3D model URL is already wired into the storefront.</p>
+      <pre class="code"><code><span class="c">// 1. Custom Three.js 360° preview &amp; AR face-tracking try-on click handler</span>
+<span class="k">import</span> * <span class="k">as</span> THREE <span class="k">from</span> <span class="k">'three'</span>;
+<span class="k">import</span> { GLTFLoader } <span class="k">from</span> <span class="k">'three/examples/jsm/loaders/GLTFLoader.js'</span>;
+
+<span class="k">const</span> loader = <span class="k">new</span> GLTFLoader();
+
+<span class="k">function</span> on3DPreviewClick(pid) {
+  <span class="k">const</span> glbUrl = <span class="k">`https://cdn.storefront.example/models/${pid}.glb`</span>;
+
+  loader.load(glbUrl, (gltf) =&gt; {
+    <span class="k">if</span> (currentFrame) disposeMesh(currentFrame);
+    currentFrame = gltf.scene;
+    scene.add(currentFrame);       <span class="c">// heavy mesh parsed on the user's phone</span>
+    controls.update();             <span class="c">// 360° OrbitControls or AR face anchor</span>
+  });
+}
+
+<span class="c">// 2. Standard &lt;model-viewer&gt; web component equivalent for 360° + AR Try-On</span>
+<span class="k">function</span> onTryOnClick(pid) {
+  <span class="k">const</span> viewer = document.querySelector(<span class="k">'model-viewer#eyewear-preview'</span>);
+  viewer.setAttribute(<span class="k">'src'</span>, <span class="k">`https://cdn.storefront.example/models/${pid}.glb`</span>);
+  viewer.activateAR();
+}</code></pre>
+      <div class="callout" style="margin-top:20px">
+        <p><strong>The unlock:</strong> Instead of forcing mobile browsers to download and parse heavy <code>.glb</code> geometry in real time—or asking artists to animate every SKU by hand—<strong>Hull intercepts that exact frontend <code>.glb</code></strong>, runs Blender motion-design skills over it, and pairs it with <strong>RGP</strong> (our AI video engine) to output fast, studio-grade product motion.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: WIRING ==================== -->
+  <section class="panel" id="panel-wiring" role="tabpanel" aria-labelledby="tab-wiring" hidden>
+    <header>
+      <p class="eyebrow"><i></i>Architecture · GLB to Motion Video</p>
+      <h1>How Hull is wired.</h1>
+      <p class="lede">Six deterministic stages take a SKU’s frontend <code>.glb</code> through Blender rigging and lookdev, add RGP motion-design intelligence, and save every new lesson into memory.</p>
+    </header>
+
+    <div class="sec">
+      <p class="graphdef">Blender handles true 3D geometry, hinges, and physically accurate reflections; <strong>RGP</strong> adds editorial pacing, callouts, and motion design on top.</p>
+      <div class="graph" id="arch-graph"></div>
+    </div>
+
+    <div class="sec">
+      <h2>Every stage, in order</h2>
+      <p class="lede">Click or hover any block to see what it reads, what it passes forward, and why it is built that way.</p>
+      <div class="wire" id="wire"></div>
+      <div class="spine" id="spine"></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+      <p class="hintline">Dashed nodes mark stages still being hardened before unattended bulk runs.</p>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: SELF-LEARNING ==================== -->
+  <section class="panel" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" hidden>
+    <header>
+      <p class="eyebrow"><i></i>Extra feature · Persistent AI Memory</p>
+      <h1>A self-learning engine that remembers every fix.</h1>
+      <p class="lede">Hull doesn’t reset to zero on each new SKU. It reads existing memory files before running, captures what changed during the run, and saves proven lessons back to memory.</p>
+    </header>
+
+    <div class="sec">
+      <h2>How Hull learns across runs</h2>
+      <p class="prose">Every run starts with <strong>Old Memory</strong> and merges in <strong>New Information</strong> from the current frame, hinge, or QC check—writing clean, human-readable rules back before the next product runs.</p>
+      <div class="graph" id="memory-graph"></div>
+    </div>
+
+    <div class="sec">
+      <h2>What gets written into memory files</h2>
+      <div class="tablewrap">
+        <table class="stack">
+          <thead><tr><th>Memory Layer</th><th>What Hull Saves</th><th>Example Learned Rule</th></tr></thead>
+          <tbody>
+            <tr><th>Geometry &amp; Pivots</th><td data-label="Saves">Mesh naming quirks, hinge axes, bounding scale</td><td data-label="Example">JJ Foldable always folds in 3 steps: mid-temple → end-piece → bridge without rim collision.</td></tr>
+            <tr><th>Attachment Physics</th><td data-label="Saves">Clip-on snap distances, hover arcs, magnet clearances</td><td data-label="Example">Lift magnetic clip-on 18 mm forward along local Z before easing onto the front rim.</td></tr>
+            <tr><th>Lookdev &amp; Lighting</th><td data-label="Saves">Glass IOR, metal roughness, white-ground alpha hygiene</td><td data-label="Example">Render eyewear passes with clean alpha instead of multiply-blend to avoid off-white boxes.</td></tr>
+            <tr><th>Render &amp; QC Fixes</th><td data-label="Saves">Shadow bias tuning, anti-flicker clamps, framing checks</td><td data-label="Example">Keep 108 px safety margin on 1:1 Owndays overlays and clamp shadow bias on temple folds.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Why Markdown memory files instead of retraining weights?</h2>
+      <ul class="bul">
+        <li><strong>Instant updates:</strong> A fix learned on PID 1 applies to PID 2 seconds later—zero fine-tuning wait.</li>
+        <li><strong>Inspectable by humans:</strong> Anyone can open a memory file, verify a hinge offset or lighting note, and edit it in plain English.</li>
+        <li><strong>Portable when going local:</strong> Move the folder to a local GPU workstation and the engine brings every learned rule with it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: USE CASES ==================== -->
+  <section class="panel" id="panel-use-cases" role="tabpanel" aria-labelledby="tab-use-cases" hidden>
+    <header>
+      <p class="eyebrow"><i></i>Live outputs · 3 product lines</p>
+      <h1>Use cases built with Hull + RGP.</h1>
+      <p class="lede">Three real product workflows powered by 3D Blender automation and RGP motion design. Click any card to view full screen, or download the web clip and poster.</p>
+    </header>
+
+    <div class="chapter">
+      <div class="chapter-h"><span class="fnum">01</span><h2>Clip-On Motion</h2></div>
+      <p class="story">Automated magnetic clip-on attachment studies built from a single product <code>.glb</code> rig—three distinct motion choreographies tested for PDP conversion.</p>
+      <div class="grid">
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Rise and Snap full screen">
+            <video muted loop playsinline preload="none" poster="videos/clipon-m1-poster.jpg" data-src="videos/clipon-m1-rise-and-snap.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">Motion 1 · Rise and Snap</span>
+            <span class="cap-meta"><span class="chip">1:1</span><span class="chip plain">Clip-On</span></span>
+            <span class="cap-text">Clip-on floats upward from below frame and snaps magnetically onto the front rim.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/clipon-m1-rise-and-snap.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/clipon-m1-poster.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open The Switch full screen">
+            <video muted loop playsinline preload="none" poster="videos/clipon-m2-poster.jpg" data-src="videos/clipon-m2-the-switch.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">Motion 2 · The Switch</span>
+            <span class="cap-meta"><span class="chip">1:1</span><span class="chip plain">Clip-On</span></span>
+            <span class="cap-text">Shows optical-to-sunglass transformation in one continuous orbit cut.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/clipon-m2-the-switch.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/clipon-m2-poster.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Sweep and Snap full screen">
+            <video muted loop playsinline preload="none" poster="videos/clipon-m3-poster.jpg" data-src="videos/clipon-m3-sweep-and-snap.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">Motion 3 · Sweep and Snap</span>
+            <span class="cap-meta"><span class="chip">1:1</span><span class="chip plain">Clip-On</span></span>
+            <span class="cap-text">Side-sweep approach highlighting temple hinge alignment and polarized lens tint.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/clipon-m3-sweep-and-snap.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/clipon-m3-poster.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-h"><span class="fnum">02</span><h2>JJ Foldable</h2></div>
+      <p class="story">John Jacobs foldable mechanism rendered straight from 3D geometry—respecting the exact three-step hinge order (mid-temple → end-piece → bridge) without clipping.</p>
+      <div class="split media-left">
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Float and Fold full screen">
+            <video muted loop playsinline preload="none" poster="videos/jj-fold1-poster.jpg" data-src="videos/jj-fold1-float-and-fold.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">JJ 253861 · Float and Fold</span>
+            <span class="cap-meta"><span class="chip pick">Mechanical Fold</span><span class="chip plain">1:1</span></span>
+            <span class="cap-text">Three-quarter float, 3-step collapse into pocket profile, and smooth unfold.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/jj-fold1-float-and-fold.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/jj-fold1-poster.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+        <div>
+          <h3>Why manual rigging fails on foldables</h3>
+          <p class="prose">A foldable frame has six moving hinge axes that collide immediately if keyframes drift by even two degrees. Hull’s memory stores the verified hinge hierarchy and angle limits once, so the same folding skill transfers cleanly across Aviator, Geometric, and Round foldable SKUs.</p>
+          <ul class="facts" style="margin-top:18px">
+            <li><span class="k">Step 1</span><span class="v">Mid-temple hinge folds inward by 180°</span></li>
+            <li><span class="k">Step 2</span><span class="v">End-piece hinges fold arms flush behind the rims</span></li>
+            <li><span class="k">Step 3</span><span class="v">Center bridge hinge collapses both rims into pocket size</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-h"><span class="fnum">03</span><h2>Owndays Catalogue</h2></div>
+      <p class="story">3D exploded-view product videos for Owndays PDPs—combining Blender hardware separation with RGP motion-design typography on a clean white studio ground.</p>
+      <div class="grid">
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Owndays 233791 full screen">
+            <video muted loop playsinline preload="none" poster="videos/owndays-233791.jpg" data-src="videos/owndays-233791.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">PID 233791 · AU2104A-4A</span>
+            <span class="cap-meta"><span class="chip">Exploded 3D</span><span class="chip plain">Owndays</span></span>
+            <span class="cap-text">Separated rim, hinge, and lens assembly paired with RGP spec overlays.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/owndays-233791.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/owndays-233791.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Owndays 233811 full screen">
+            <video muted loop playsinline preload="none" poster="videos/owndays-233811.jpg" data-src="videos/owndays-233811.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">PID 233811 · AU2105A-4A</span>
+            <span class="cap-meta"><span class="chip">Exploded 3D</span><span class="chip plain">Owndays</span></span>
+            <span class="cap-text">Same lookdev &amp; choreography skill transferred directly to a second frame SKU.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/owndays-233811.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/owndays-233811.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="clip">
+          <div class="vid" tabindex="0" role="button" aria-label="Open Owndays 254954 full screen">
+            <video muted loop playsinline preload="none" poster="videos/owndays-254954.jpg" data-src="videos/owndays-254954.mp4"></video>
+            <button class="pp" type="button" aria-label="Pause video"><svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg></button>
+          </div>
+          <figcaption>
+            <span class="cap-title">PID 254954 · SR2010M-6A</span>
+            <span class="cap-meta"><span class="chip">Exploded 3D</span><span class="chip plain">Owndays</span></span>
+            <span class="cap-text">Sunglass tint &amp; lightweight hinge breakdown rendered on white studio ground.</span>
+            <div class="dlrow">
+              <a class="btn" href="videos/owndays-254954.mp4" download>Download video</a>
+              <a class="btn ghost" href="videos/owndays-254954.jpg" download>Thumbnail</a>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: WHY LOCAL & NEXT ==================== -->
+  <section class="panel" id="panel-roadmap" role="tabpanel" aria-labelledby="tab-roadmap" hidden>
+    <header>
+      <p class="eyebrow"><i></i>Honest status &amp; roadmap</p>
+      <h1>Why this process — and what is next.</h1>
+      <p class="lede">Hull already ships real product motion across three lines, but it is not fully hands-off yet. Every piece we wire today is built so the entire engine can move local.</p>
+    </header>
+
+    <div class="sec">
+      <h2>Honest status: working vs. not fully automated yet</h2>
+      <div class="split" style="margin-top:18px">
+        <div class="callout">
+          <p><span class="chip pick">Working today</span></p>
+          <ul class="bul" style="margin-top:12px">
+            <li>Reading frontend <code>.glb</code> models directly into headless Blender scripts.</li>
+            <li>Reusable motion-design skills proven on Clip-On, JJ Foldable, and Owndays Catalogue.</li>
+            <li>RGP motion composition adding typography, pacing, and brand framing.</li>
+            <li>Persistent memory files capturing hinge rules and render fixes across runs.</li>
+          </ul>
+        </div>
+        <div class="callout warn">
+          <p><span class="chip warn">Not fully automated yet</span></p>
+          <ul class="bul" style="margin-top:12px">
+            <li>Inconsistent vendor GLBs with merged parts or flipped normals still need an intake cleanup pass.</li>
+            <li>Brand-new hinge or attachment mechanics require authoring a new skill once before scaling.</li>
+            <li>Final aesthetic approval still relies on human eye review rather than a fully autonomous gate.</li>
+            <li>Unattended bulk queuing across thousands of SKUs is still in development.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Why build this engine? So it can go local.</h2>
+      <p class="prose">Once the pipeline, motion skills, and memory files are locked, the entire system runs on our own GPU hardware—no cloud per-video meter, no external API limits.</p>
+      <ul class="facts" style="margin-top:18px;max-width:78ch">
+        <li><span class="k">Zero cloud meter</span><span class="v">No per-clip credit burn once the engine runs on local GPUs—only electricity and hardware time.</span></li>
+        <li><span class="k">Full CAD privacy</span><span class="v">Unreleased eyewear <code>.glb</code> files and product designs stay strictly inside our own local network.</span></li>
+        <li><span class="k">Zero lock-in</span><span class="v">Immune to third-party API deprecations, queue spikes, or sudden model policy changes.</span></li>
+        <li><span class="k">Portable brain</span><span class="v">Because skills and memory are plain local files, any new GPU box inherits every learned rule immediately.</span></li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h2>What is next</h2>
+      <ol class="steps">
+        <li><span class="when">Phase 1 · Intake Gate</span><strong>Auto-clean messy GLBs</strong><span class="d">Normalize scale, center origin, split parts, and flag broken meshes before rendering starts.</span></li>
+        <li><span class="when">Phase 2 · Skill Library</span><strong>Expand motion presets</strong><span class="d">Lock reusable templates for foldables, clip-ons, exploded 3D views, and 360° orbits.</span></li>
+        <li><span class="when">Phase 3 · Closed-Loop QC</span><strong>Self-healing memory</strong><span class="d">Feed automated contact-sheet &amp; clipping checks straight back into Hull’s memory files.</span></li>
+        <li><span class="when">Phase 4 · Local GPU Runner</span><strong>One-command batch</strong><span class="d">Pass a PID list locally → render Blender + RGP outputs with zero cloud dependency.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="foot">Project Hull · 3D Blender AI Engine + RGP · built for repeatable product motion.</p>
+</div>
+
+<dialog id="dlg" aria-label="Video preview">
+  <button class="close" type="button" id="dlg-close">CLOSE · ESC</button>
+  <video id="dlg-vid" controls loop playsinline></video>
+  <p class="dcap" id="dlg-cap"></p>
+</dialog>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TABS = ["overview", "wiring", "memory", "use-cases", "roadmap"];
+  var TITLES = {
+    "overview": "Hull · 3D Blender AI Engine",
+    "wiring": "Wiring · Hull",
+    "memory": "Self-Learning · Hull",
+    "use-cases": "Use Cases · Hull",
+    "roadmap": "Why Local & Next · Hull"
+  };
+
+  var tabEls = {}, panelEls = {};
+  TABS.forEach(function (t) {
+    tabEls[t] = document.getElementById("tab-" + t);
+    panelEls[t] = document.getElementById("panel-" + t);
+  });
+
+  function fromHash() {
+    var h = (location.hash || "").replace(/^#/, "").split("/")[0];
+    return TABS.indexOf(h) >= 0 ? h : "overview";
+  }
+
+  function pausePanelVideos(panel) {
+    panel.querySelectorAll("video").forEach(function (v) { v.pause(); });
+  }
+
+  function select(t, focus) {
+    TABS.forEach(function (k) {
+      var on = k === t;
+      tabEls[k].setAttribute("aria-selected", on ? "true" : "false");
+      tabEls[k].tabIndex = on ? 0 : -1;
+      panelEls[k].hidden = !on;
+      if (!on) { pausePanelVideos(panelEls[k]); }
+    });
+    document.title = TITLES[t] || "Hull";
+    if (focus) { tabEls[t].focus(); }
+    if (t === "use-cases") { checkVisibleVideos(); }
+  }
+
+  TABS.forEach(function (t, i) {
+    tabEls[t].addEventListener("click", function () {
+      if (location.hash !== "#" + t) { location.hash = t; }
+      select(t, false);
+      window.scrollTo(0, 0);
+    });
+    tabEls[t].addEventListener("keydown", function (e) {
+      var n = null;
+      if (e.key === "ArrowRight") { n = (i + 1) % TABS.length; }
+      else if (e.key === "ArrowLeft") { n = (i + TABS.length - 1) % TABS.length; }
+      else if (e.key === "Home") { n = 0; }
+      else if (e.key === "End") { n = TABS.length - 1; }
+      if (n === null) { return; }
+      e.preventDefault();
+      location.hash = TABS[n];
+      select(TABS[n], true);
+    });
+  });
+  window.addEventListener("hashchange", function () { select(fromHash(), false); });
+
+  /* ---------- SVG helpers ---------- */
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) { Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); }
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+
+  function addNode(svg, x, y, w, h, title, sub1, sub2, cls) {
+    var g = svgEl("g", { "class": "gn" + (cls ? " " + cls : "") });
+    g.appendChild(svgEl("rect", { x: x, y: y, width: w, height: h, rx: 10 }));
+    g.appendChild(svgEl("text", { x: x + 14, y: y + 24, "class": "t" }, title));
+    if (sub1) { g.appendChild(svgEl("text", { x: x + 14, y: y + 43, "class": "s" }, sub1)); }
+    if (sub2) { g.appendChild(svgEl("text", { x: x + 14, y: y + 59, "class": "s" }, sub2)); }
+    svg.appendChild(g);
+  }
+
+  function addArrow(svg, x1, y1, x2, y2, cls) {
+    var lCls = "gl" + (cls ? " " + cls : "");
+    var aCls = "ga" + (cls === "teal" ? " teal" : "");
+    svg.appendChild(svgEl("line", { x1: x1, y1: y1, x2: x2, y2: y2, "class": lCls }));
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    var s = 6;
+    var p1 = x2 + "," + y2;
+    var p2 = (x2 - s * 1.4 * Math.cos(ang - 0.5)).toFixed(1) + "," + (y2 - s * 1.4 * Math.sin(ang - 0.5)).toFixed(1);
+    var p3 = (x2 - s * 1.4 * Math.cos(ang + 0.5)).toFixed(1) + "," + (y2 - s * 1.4 * Math.sin(ang + 0.5)).toFixed(1);
+    svg.appendChild(svgEl("polygon", { points: p1 + " " + p2 + " " + p3, "class": aCls }));
+  }
+
+  function addPathArrow(svg, d, tipX, tipY, dirAngle, cls) {
+    svg.appendChild(svgEl("path", { d: d, "class": "gl" + (cls ? " " + cls : "") }));
+    var s = 6;
+    var p1 = tipX + "," + tipY;
+    var p2 = (tipX - s * 1.4 * Math.cos(dirAngle - 0.5)).toFixed(1) + "," + (tipY - s * 1.4 * Math.sin(dirAngle - 0.5)).toFixed(1);
+    var p3 = (tipX - s * 1.4 * Math.cos(dirAngle + 0.5)).toFixed(1) + "," + (tipY - s * 1.4 * Math.sin(dirAngle + 0.5)).toFixed(1);
+    svg.appendChild(svgEl("polygon", { points: p1 + " " + p2 + " " + p3, "class": "ga" + (cls === "teal" ? " teal" : "") }));
+  }
+
+  /* ---------- Architecture Graph (Tab 2) ---------- */
+  (function buildArchGraph() {
+    var host = document.getElementById("arch-graph");
+    var nodes = [
+      ["1. Frontend GLB", "Try-On / 360 URL", "in: PID"],
+      ["2. Inspect & Rig", "parts + pivots", "out: .blend"],
+      ["3. Motion Skills", "hinges + lookdev", "out: render passes"],
+      ["4. RGP Engine", "AI motion design", "out: styled cut"],
+      ["5. QC + Memory", "checks + new rules", "out: memory delta"],
+      ["6. Web Video", "fast H.264 loop", "out: PDP ready"]
+    ];
+
+    var sh = svgEl("svg", { viewBox: "0 0 1120 260", "class": "g-h", "aria-hidden": "true" });
+    var xs = [10, 195, 380, 565, 750, 935];
+    nodes.forEach(function (n, i) {
+      addNode(sh, xs[i], 30, 165, 76, n[0], n[1], n[2], i === 3 ? "hero" : "");
+      if (i > 0) { addArrow(sh, xs[i - 1] + 165, 68, xs[i] - 2, 68); }
+    });
+    // Shared Memory & Skills config box below
+    addNode(sh, 195, 152, 720, 80, "Hull Persistent Memory & Motion Skills Store", "Reads memory/*.md before Stage 2 & 3  ·  Writes verified fixes back after Stage 5", "Portable across local GPU machines", "cfg");
+    sh.appendChild(svgEl("line", { x1: 277, y1: 152, x2: 277, y2: 108, "class": "gl d" }));
+    sh.appendChild(svgEl("line", { x1: 462, y1: 152, x2: 462, y2: 108, "class": "gl d" }));
+    addArrow(sh, 832, 106, 832, 150, "teal");
+    host.appendChild(sh);
+
+    var sv = svgEl("svg", { viewBox: "0 0 340 600", "class": "g-v", "aria-hidden": "true" });
+    nodes.forEach(function (n, i) {
+      var y = 12 + i * 86;
+      addNode(sv, 20, y, 300, 66, n[0], n[1] + "  ·  " + n[2], "", i === 3 ? "hero" : "");
+      if (i > 0) { addArrow(sv, 170, y - 20, 170, y - 2); }
+    });
+    addNode(sv, 20, 530, 300, 58, "Hull Memory & Skills Store", "Reads before run · Saves fixes after", "", "cfg");
+    host.appendChild(sv);
+  })();
+
+  /* ---------- Self-Learning Flowchart (Tab 3) ---------- */
+  (function buildMemoryGraph() {
+    var host = document.getElementById("memory-graph");
+
+    // Desktop SVG: Hull on top -> Old Memory + New Info -> Compare & Distill -> Updated Memory -> Feedback loop to Hull
+    var sh = svgEl("svg", { viewBox: "0 0 1000 410", "class": "g-h", "aria-hidden": "true" });
+    // Top: Hull
+    addNode(sh, 330, 16, 340, 74, "HULL · 3D Blender AI Engine", "Reads frontend GLB + loads active skills", "Executes Blender + RGP motion run", "hero");
+
+    // Branch arrows down from Hull
+    addPathArrow(sh, "M 410 90 L 410 120 L 235 120 L 235 148", 235, 148, Math.PI / 2);
+    addPathArrow(sh, "M 590 90 L 590 120 L 765 120 L 765 148", 765, 148, Math.PI / 2);
+
+    // Middle two boxes: Old Memory (Left) + New Information (Right)
+    addNode(sh, 65, 150, 340, 82, "Old Memory (memory/*.md)", "Past hinge limits & fold sequences", "Proven glass IOR & studio light rigs", "cfg");
+    addNode(sh, 595, 150, 340, 82, "New Information (Current Run)", "New GLB mesh quirks & pivot offsets", "QC flags & art-direction tweaks", "mem");
+
+    // Merge arrows into Distill
+    addPathArrow(sh, "M 235 232 L 235 260 L 430 260 L 430 284", 430, 284, Math.PI / 2);
+    addPathArrow(sh, "M 765 232 L 765 260 L 570 260 L 570 284", 570, 284, Math.PI / 2, "teal");
+
+    // Bottom: Distill & Updated Memory
+    addNode(sh, 310, 286, 380, 84, "Distill → Updated Memory Files", "Keeps generalizable fixes; drops noise", "Saved to disk for every future SKU", "mem");
+
+    // Feedback loop sweeping back up to HULL on the left
+    addPathArrow(sh, "M 310 328 L 28 328 L 28 53 L 328 53", 328, 53, 0, "teal");
+    sh.appendChild(svgEl("text", { x: 42, y: 44, style: "font-family:var(--mono);font-size:11px;fill:var(--accent-ink);font-weight:500" }, "Next SKU loads updated memory automatically"));
+    host.appendChild(sh);
+
+    // Mobile SVG
+    var sv = svgEl("svg", { viewBox: "0 0 340 420", "class": "g-v", "aria-hidden": "true" });
+    addNode(sv, 30, 12, 280, 68, "HULL · 3D Blender AI Engine", "Runs GLB + Blender + RGP", "", "hero");
+    addArrow(sv, 100, 80, 100, 114);
+    addArrow(sv, 240, 80, 240, 114, "teal");
+    addNode(sv, 12, 116, 152, 74, "Old Memory", "Past rules & rigs", "", "cfg");
+    addNode(sv, 176, 116, 152, 74, "New Info", "Live run fixes", "", "mem");
+    addArrow(sv, 100, 190, 130, 224);
+    addArrow(sv, 240, 190, 210, 224, "teal");
+    addNode(sv, 30, 226, 280, 74, "Compare & Distill", "Merge valid lessons into rules", "", "mem");
+    addArrow(sv, 170, 300, 170, 330, "teal");
+    addNode(sv, 30, 332, 280, 68, "Updated Memory Files", "Loaded automatically on next run", "", "");
+    host.appendChild(sv);
+  })();
+
+  /* ---------- Interactive 6-Lane Wiring (Tab 2) ---------- */
+  var LANES = [
+    {
+      name: "1. Ingest", inT: "PID / storefront URL", outT: "validated .glb",
+      nodes: [
+        { n: "glb_intercept", p: "ingest/glb_intercept.py", s: "Working", t: "Pull the exact frontend GLB",
+          does: "Resolves the SKU's 3D Try-On / 360° preview GLB URL straight from the storefront asset endpoint so zero CAD re-export is needed.",
+          i: "A product PID or storefront GLB URL.", o: "Raw product.glb cached locally.",
+          why: "The frontend already hosts clean 3D geometry for every live SKU—rebuilding from scratch wastes days." },
+        { n: "mesh_validator", p: "ingest/mesh_validator.py", s: "Partly", t: "Check scale, normals, and units",
+          does: "Verifies real-world millimeter scale, checks inverted face normals, and flags broken or unseparated vendor meshes before rendering.",
+          i: "Raw .glb file.", o: "Clean scene bounds + hygiene report.",
+          why: "Vendor GLBs sometimes arrive with inverted glass normals or 100× scale errors; catching them early avoids wasted GPU renders." }
+      ]
+    },
+    {
+      name: "2. Inspect & Rig", inT: "validated .glb", outT: "rigged .blend",
+      nodes: [
+        { n: "part_classifier", p: "rig/part_classifier.py", s: "Working", t: "Separate rims, lenses, and arms",
+          does: "Detects and tags front rim, left/right temples, bridge, nose pads, lenses, and magnetic clip-on meshes.",
+          i: "Validated GLB mesh tree.", o: "Named Blender collections per part.",
+          why: "Clip-ons, foldables, and exploded views all need clean part separation before a single keyframe can run." },
+        { n: "auto_rig", p: "rig/auto_rig.py", s: "Working", t: "Place hinge pivots automatically",
+          does: "Drops pivot empties at exact hinge intersections (mid-temple, end-piece, bridge) using Hull's saved hinge-axis memory.",
+          i: "Classified part collections + memory rules.", o: "Rigged .blend ready for motion.",
+          why: "A 2-degree pivot error causes temple arms to slice through the frame during folding." }
+      ]
+    },
+    {
+      name: "3. Motion Skills", inT: "rigged .blend", outT: "rendered passes",
+      nodes: [
+        { n: "lookdev_studio", p: "skills/lookdev_studio.py", s: "Working", t: "Apply PBR shaders & studio lights",
+          does: "Replaces flat WebGL materials with calibrated optical glass (IOR 1.5–1.67), brushed titanium, tortoiseshell acetate, and rim studio lights.",
+          i: "Rigged .blend + brand lighting preset.", o: "Lit Blender studio scene.",
+          why: "Frontend GLBs are tuned for fast WebGL, not cinema lookdev—dedicated studio shaders close the realism gap." },
+        { n: "choreography_skill", p: "skills/choreography.py", s: "Working", t: "Apply reusable motion recipes",
+          does: "Drives hinge folding curves, magnetic clip-on snap arcs, exploded separations, and smooth orbit cameras from skill files.",
+          i: "Lit .blend + chosen motion skill.", o: "Keyframed animation + headless Cycles/Eevee render.",
+          why: "Encoding motion as reusable skills removes person-to-person drift in camera feel and timing." }
+      ]
+    },
+    {
+      name: "4. RGP Engine", inT: "alpha 3D passes", outT: "motion-designed cut",
+      nodes: [
+        { n: "rgp_motion_layer", p: "rgp/motion_compose.py", s: "Working", t: "Add editorial motion design",
+          does: "RGP (our AI video & motion-design engine) layers crisp typography, feature callouts, pacing, and brand end-cards over Blender's alpha-channel 3D renders.",
+          i: "Blender RGBA render sequence + SKU facts.", o: "Finished 1:1 or 4:5 master MP4.",
+          why: "3D geometry alone doesn't sell product benefits on a PDP—RGP turns raw 3D renders into clear product stories." }
+      ]
+    },
+    {
+      name: "5. QC & Memory", inT: "master cut + frames", outT: "approval + memory delta",
+      nodes: [
+        { n: "visual_qc", p: "qc/visual_qc.py", s: "Partly", t: "Catch clipping, flicker & framing drift",
+          does: "Extracts contact sheets and checks silhouette clearance, alpha edge cleanliness, and frame-level shadow stability.",
+          i: "Rendered clip + reference frames.", o: "Contact sheet + pass/flag status.",
+          why: "Automated contact sheets catch subtle edge halos or bridge clipping before clips go onto a showcase." },
+        { n: "memory_writer", p: "memory/distill.py", s: "Working", t: "Save new learnings back to memory",
+          does: "Compares old memory against fixes discovered in this run and writes validated new rules back to Hull's Markdown memory.",
+          i: "Old memory + new run logs/fixes.", o: "Updated memory/*.md.",
+          why: "Every difficult frame makes the engine smarter for the next thousand SKUs." }
+      ]
+    },
+    {
+      name: "6. Deliver", inT: "approved master", outT: "fast PDP video",
+      nodes: [
+        { n: "web_encoder", p: "deliver/encode_web.py", s: "Working", t: "Replace heavy GLBs on the PDP",
+          does: "Encodes lightweight, fast-start H.264/HEVC loops and clean JPG posters so PDPs load immediately without mobile WebGL hangs.",
+          i: "Approved master video.", o: "Lightweight .mp4 + poster .jpg.",
+          why: "Shoppers see smooth 3D motion instantly on any phone without waiting for a multi-megabyte WebGL canvas." }
+      ]
+    }
+  ];
+
+  var SPINE = [
+    { n: "hull_memory/", p: "memory/*.md", s: "Working", t: "Persistent self-learning rules",
+      does: "Stores hinge hierarchies, glass IOR values, camera curves, and past failure fixes in plain Markdown.",
+      i: "Run learnings.", o: "Loaded automatically into Stages 2, 3 & 5.", why: "Keeps intelligence inspectable, human-editable, and zero-cost to update." },
+    { n: "motion_skills/", p: "skills/*.md + *.py", s: "Working", t: "Modular Blender + RGP recipes",
+      does: "Encapsulates Clip-On snap, JJ Foldable 3-step collapse, and Owndays Exploded View as versioned skills.",
+      i: "Product category.", o: "Deterministic keyframes & RGP overlays.", why: "New team members or local workers run the exact same studio motion." },
+    { n: "brand_contract", p: "config/brands.json", s: "Working", t: "Lenskart, JJ & Owndays specs",
+      does: "Holds colour tokens, white-ground rules, 108 px safety margins, and typography standards per brand.",
+      i: "Brand ID.", o: "Lookdev + RGP framing constraints.", why: "Prevents Owndays and Lenskart brand specs from bleeding into each other." },
+    { n: "local_runner", p: "runner/batch.py", s: "In progress", t: "Local GPU batch execution",
+      does: "Runs the full Hull + RGP pipeline on private local GPU workstations without cloud API spend or CAD upload.",
+      i: "PID list.", o: "Finished PDP video suite.", why: "Built so once the engine is dialed in, production moves 100% local." }
+  ];
+
+  (function buildWiring() {
+    var wire = document.getElementById("wire");
+    var spine = document.getElementById("spine");
+    var detail = document.getElementById("detail");
+    var all = [], pinned = null;
+
+    function el(tag, cls, txt) {
+      var e = document.createElement(tag);
+      if (cls) { e.className = cls; }
+      if (txt !== undefined) { e.textContent = txt; }
+      return e;
+    }
+
+    function show(d) {
+      detail.textContent = "";
+      detail.appendChild(el("h3", null, d.n));
+      detail.appendChild(el("p", "path", d.p + "  ·  status: " + d.s));
+      var dl = el("dl");
+      [["What it does", d.does], ["Takes in", d.i], ["Hands on", d.o], ["Why it exists", d.why]].forEach(function (r) {
+        dl.appendChild(el("dt", null, r[0]));
+        dl.appendChild(el("dd", null, r[1]));
+      });
+      detail.appendChild(dl);
+    }
+
+    function pin(d, b, scroll) {
+      all.forEach(function (x) { x.b.setAttribute("aria-pressed", x.b === b ? "true" : "false"); });
+      pinned = { d: d, b: b };
+      show(d);
+      if (scroll && window.matchMedia && window.matchMedia("(max-width: 1100px)").matches) {
+        detail.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+      }
+    }
+
+    function makeNode(d) {
+      var b = el("button", "node" + (d.s !== "Working" ? " soon" : ""));
+      b.type = "button";
+      b.setAttribute("aria-pressed", "false");
+      b.appendChild(document.createTextNode(d.n));
+      b.appendChild(el("small", null, d.t));
+      b.addEventListener("click", function () { pin(d, b, true); });
+      b.addEventListener("mouseenter", function () { if (window.matchMedia && window.matchMedia("(hover: hover)").matches) { show(d); } });
+      b.addEventListener("mouseleave", function () { if (pinned) { show(pinned.d); } });
+      b.addEventListener("focus", function () { show(d); });
+      all.push({ d: d, b: b });
+      return b;
+    }
+
+    LANES.forEach(function (L) {
+      var lane = el("div", "lane");
+      var h = el("div", "lane-h");
+      h.appendChild(el("b", null, L.name));
+      var io = el("span", "io");
+      io.innerHTML = "in <span></span><br>out <span></span>";
+      var sp = io.querySelectorAll("span");
+      sp[0].textContent = L.inT;
+      sp[1].textContent = L.outT;
+      h.appendChild(io);
+      lane.appendChild(h);
+      var ns = el("div", "nodes");
+      L.nodes.forEach(function (d) { ns.appendChild(makeNode(d)); });
+      lane.appendChild(ns);
+      wire.appendChild(lane);
+    });
+
+    spine.appendChild(el("div", "k", "Under every stage"));
+    var sn = el("div", "nodes");
+    SPINE.forEach(function (d) { sn.appendChild(makeNode(d)); });
+    spine.appendChild(sn);
+    pin(LANES[0].nodes[0], all[0].b, false);
+  })();
+
+  /* ---------- Video playback & lightbox ---------- */
+  var PAUSE_ICO = '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/></svg>';
+  var PLAY_ICO  = '<svg viewBox="0 0 12 12"><polygon points="2.5,1.5 10.5,6 2.5,10.5"/></svg>';
+  var dlg = document.getElementById("dlg"), dlgVid = document.getElementById("dlg-vid"), dlgCap = document.getElementById("dlg-cap");
+
+  function setBtn(btn, paused) {
+    btn.innerHTML = paused ? PLAY_ICO : PAUSE_ICO;
+    btn.setAttribute("aria-label", paused ? "Play video" : "Pause video");
+  }
+
+  function loadVid(v) {
+    if (!v.getAttribute("src") && v.dataset.src) {
+      v.setAttribute("src", v.dataset.src);
+    }
+  }
+
+  function openDlg(src, cap) {
+    dlgVid.src = src;
+    dlgCap.textContent = cap;
+    dlg.showModal();
+    dlgVid.play().catch(function () {});
+  }
+
+  document.getElementById("dlg-close").addEventListener("click", function () { dlg.close(); });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) { dlg.close(); } });
+  dlg.addEventListener("close", function () { dlgVid.pause(); dlgVid.removeAttribute("src"); dlgVid.load(); });
+
+  document.querySelectorAll(".clip").forEach(function (fig) {
+    var box = fig.querySelector(".vid");
+    var v = fig.querySelector("video");
+    var pp = fig.querySelector(".pp");
+    var title = (fig.querySelector(".cap-title") || {}).textContent || "";
+
+    v.addEventListener("play", function () { setBtn(pp, false); });
+    v.addEventListener("pause", function () { setBtn(pp, true); });
+    setBtn(pp, true);
+
+    pp.addEventListener("click", function (e) {
+      e.stopPropagation();
+      loadVid(v);
+      if (v.paused) { v.dataset.userPaused = "0"; v.play().catch(function () {}); }
+      else { v.dataset.userPaused = "1"; v.pause(); }
+    });
+    box.addEventListener("click", function () { openDlg(v.dataset.src || v.src, title); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDlg(v.dataset.src || v.src, title); }
+    });
+  });
+
+  function checkVisibleVideos() {
+    document.querySelectorAll("#panel-use-cases video").forEach(function (v) {
+      loadVid(v);
+      if (!reduce && v.dataset.userPaused !== "1") {
+        var r = v.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) { v.play().catch(function () {}); }
+      }
+    });
+  }
+
+  if ("IntersectionObserver" in window) {
+    var loadIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { loadVid(en.target); loadIO.unobserve(en.target); }
+      });
+    }, { rootMargin: "400px" });
+    var playIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var v = en.target;
+        if (en.isIntersecting && !reduce && v.dataset.userPaused !== "1" && !panelEls["use-cases"].hidden) {
+          loadVid(v);
+          v.play().catch(function () {});
+        } else if (!en.isIntersecting) {
+          v.pause();
+        }
+      });
+    }, { threshold: 0.25 });
+    document.querySelectorAll("video[data-src]").forEach(function (v) {
+      loadIO.observe(v);
+      playIO.observe(v);
+    });
+  }
+
+  select(fromHash(), false);
+})();
+</script>
+</body>
+</html>
