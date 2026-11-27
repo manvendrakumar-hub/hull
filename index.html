@@ -405,7 +405,7 @@ body.dk .count{color:#9a9a9a}
 
 <section class="slide" data-id="problem">
   <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span class="on">Problem</span><span>Frontend GLB</span><span>Wiring</span><span>Memory</span><span>Use cases</span><span>Why local</span></div>
+    <div class="spine r"><span class="sys">HULL</span><span class="on">Problem</span><span>Wiring</span><span>Memory</span><span>Use cases</span><span>Why local</span></div>
     <h2 class="r">Manual 3D production <b>does not scale</b> across a full catalogue.</h2>
     <p class="sub r">Every product already carries a 3D .glb asset for the storefront. Turning those files into consistent motion takes steady engineering, not repetitive hand setup.</p>
     <div class="split r" style="margin-top:26px;align-items:start">
@@ -431,52 +431,9 @@ body.dk .count{color:#9a9a9a}
   </div>
 </section>
 
-<section class="slide" data-id="frontend">
-  <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span class="on">Frontend GLB</span><span>Wiring</span><span>Memory</span><span>Use cases</span><span>Why local</span></div>
-    <h2 class="r">What runs when a shopper taps <b>3D Try-On</b> or <b>360° Preview.</b></h2>
-    <p class="sub r">Storefront apps already resolve a clean .glb URL per SKU at click time. Hull plugs directly into that same geometry source before it reaches the browser.</p>
-    <div class="split r" style="margin-top:24px;align-items:start">
-      <div>
-        <ol class="steps" data-seq>
-          <li><span>01</span><div><b>User clicks 3D Try-On or 360° Preview.</b> The product page resolves the SKU's .glb URL from the catalogue CDN.</div></li>
-          <li><span>02</span><div><b>Browser fetches &amp; parses the mesh.</b> Three.js GLTFLoader or &lt;model-viewer&gt; downloads the binary .glb and mounts it into WebGL or AR.</div></li>
-          <li><span>03</span><div><b>Hull reuses that exact file upstream.</b> Instead of making every mobile browser parse heavy geometry, Hull pairs the .glb with Blender skills and RGP.</div></li>
-        </ol>
-        <div class="chipline">
-          <span>Three.js GLTFLoader</span>
-          <span>Google &lt;model-viewer&gt;</span>
-          <span>WebGL / AR Quick Look</span>
-          <span>Same .glb -&gt; Hull Input</span>
-        </div>
-      </div>
-      <div class="cp">
-        <div class="ch">STOREFRONT CLICK HANDLER · THREE.JS + &lt;MODEL-VIEWER&gt;</div>
-        <pre class="code"><i class="cm">// 1. Three.js 360 degree Preview & AR Try-On click handler</i>
-<b class="kw">import</b> { GLTFLoader } <b class="kw">from</b> <i class="st">'three/examples/jsm/loaders/GLTFLoader.js'</i>;
-
-<b class="kw">const</b> loader = <b class="kw">new</b> GLTFLoader();
-<b class="kw">function</b> on3DPreviewClick(skuId) {
-  <b class="kw">const</b> glbUrl = <i class="st">`https://cdn.storefront.example/models/${skuId}.glb`</i>;
-  loader.load(glbUrl, (gltf) => {
-    scene.add(gltf.scene);    <i class="cm"> // parsed in WebGL on shopper's device</i>
-    controls.update();        <i class="cm"> // 360 degree orbit or AR face anchor</i>
-  });
-}
-
-<i class="cm">// 2. Web &lt;model-viewer&gt; (360 degree + Native AR Try-On)</i>
-<i class="cm">// &lt;model-viewer src="https://cdn.storefront.example/models/253861.glb"</i>
-<i class="cm">//               ar camera-controls auto-rotate&gt;&lt;/model-viewer&gt;</i>
-viewer.activateAR();</pre>
-        <div class="cnote">One source of truth: the exact .glb file powering live try-on drives Hull's automated motion pipeline.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section class="slide" data-id="wiring">
   <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Frontend GLB</span><span class="on">Wiring</span><span>Memory</span><span>Use cases</span><span>Why local</span></div>
+    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span class="on">Wiring</span><span>Memory</span><span>Use cases</span><span>Why local</span></div>
     <h2 class="r">How Hull wires <b>frontend GLBs</b> into Blender and RGP.</h2>
     <div class="r" data-tabs>
       <div class="tabs">
@@ -497,7 +454,7 @@ viewer.activateAR();</pre>
 
 <section class="slide" data-id="memory">
   <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Frontend GLB</span><span>Wiring</span><span class="on">Memory</span><span>Use cases</span><span>Why local</span></div>
+    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Wiring</span><span class="on">Memory</span><span>Use cases</span><span>Why local</span></div>
     <h2 class="r">A <b>self-learning platform</b> that remembers every fix.</h2>
     <p class="sub r">Hull reads prior memory files at the start of every job, captures new discoveries during the run, and writes distilled rules back to disk.</p>
     <div class="fcw r" style="margin-top:16px"><svg class="fc" style="max-height:min(46vh,420px)" viewBox="0 0 1240 460" role="img" aria-label="mem wiring flowchart"><defs><marker id="mem-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arh"/></marker><marker id="mem-arn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arhn"/></marker></defs><path id="mem-e0" class="e" d="M202.5,168.0 C202.5,120.0 400.0,61.0 460.0,61.0" marker-end="url(#mem-ar)"/><path id="mem-e1" class="e" d="M780.0,61.0 C840.0,61.0 1037.5,120.0 1037.5,168.0" marker-end="url(#mem-ar)"/><path id="mem-e2" class="e" d="M345.0,212.0 C405.0,212.0 415.0,212.0 475.0,212.0" marker-end="url(#mem-ar)"/><path id="mem-e3" class="e" d="M895.0,212.0 C835.0,212.0 825.0,212.0 765.0,212.0" marker-end="url(#mem-ar)"/><path id="mem-e4" class="e" d="M620.0,256.0 C620.0,304.0 620.0,280.0 620.0,328.0" marker-end="url(#mem-ar)"/><path id="mem-e5" class="e loop" d="M475.0,368.0 C315.0,368.0 202.5,406.0 202.5,256.0" marker-end="url(#mem-ar)"/><circle r="3.6" class="pk"><animateMotion dur="2.2s" begin="0.00s" repeatCount="indefinite"><mpath href="#mem-e0"/></animateMotion></circle><circle r="3.6" class="pk"><animateMotion dur="2.2s" begin="0.31s" repeatCount="indefinite"><mpath href="#mem-e1"/></animateMotion></circle><circle r="3.6" class="pk"><animateMotion dur="2.2s" begin="0.62s" repeatCount="indefinite"><mpath href="#mem-e2"/></animateMotion></circle><circle r="3.6" class="pk"><animateMotion dur="2.2s" begin="0.93s" repeatCount="indefinite"><mpath href="#mem-e3"/></animateMotion></circle><circle r="3.6" class="pk"><animateMotion dur="2.2s" begin="1.24s" repeatCount="indefinite"><mpath href="#mem-e4"/></animateMotion></circle><circle r="3.6" class="pk"><animateMotion dur="3.2s" begin="1.55s" repeatCount="indefinite"><mpath href="#mem-e5"/></animateMotion></circle><g class="n dark hot" data-tip="Hull sits at the top of the learning loop: it pulls validated memory priors before rigging a new SKU and emits structured feedback afterward." tabindex="0"><rect x="460" y="20" width="320" height="82" rx="12"/><text class="t" x="474" y="51.0">Hull · Core 3D Engine</text><text class="s" x="474" y="70.0">reads memory/*.md before render</text><text class="s" x="474" y="85.0">logs run metrics + QC diffs</text></g><g class="n soft hot" data-tip="Saved Markdown memory from past product families: hinge angles, material shaders, and camera timings that already passed QC." tabindex="0"><rect x="60" y="168" width="285" height="88" rx="12"/><text class="t" x="74" y="194.5">Old Memory</text><text class="s" x="74" y="213.5">memory/*.md knowledge base</text><text class="s" x="74" y="228.5">hinge pivots · lens tints · rigs</text><text class="s" x="74" y="243.5">validated across prior SKUs</text></g><g class="n  hot" data-tip="Fresh signals from the active SKU run: mesh bounding dimensions, pivot fixes, and reviewer feedback." tabindex="0"><rect x="895" y="168" width="285" height="88" rx="12"/><text class="t" x="909" y="194.5">New Information</text><text class="s" x="909" y="213.5">current SKU .glb geometry</text><text class="s" x="909" y="228.5">render diffs · QC feedback</text><text class="s" x="909" y="243.5">operator calibration notes</text></g><g class="n  hot" data-tip="Compares what worked against prior memory so only durable, repeatable improvements are promoted." tabindex="0"><rect x="475" y="168" width="290" height="88" rx="12"/><text class="t" x="489" y="202.0">Compare &amp; Distill</text><text class="s" x="489" y="221.0">keeps generalizable rules</text><text class="s" x="489" y="236.0">drops one-off frame noise</text></g><g class="n dark hot" data-tip="Persists the updated rule back into memory/*.md so the next product family benefits immediately." tabindex="0"><rect x="475" y="328" width="290" height="80" rx="12"/><text class="t" x="489" y="358.0">Updated Memory Files</text><text class="s" x="489" y="377.0">writes clean rules to disk</text><text class="s" x="489" y="392.0">next SKU starts smarter</text></g><g class="lb"><rect x="282.2" y="95.5" width="98.0" height="20" rx="10"/><text x="331.2" y="109.5" text-anchor="middle">loads priors</text></g><g class="lb"><rect x="845.8" y="95.5" width="126.0" height="20" rx="10"/><text x="908.8" y="109.5" text-anchor="middle">captures new run</text></g><g class="lb"><rect x="564.0" y="273.0" width="112.0" height="20" rx="10"/><text x="620.0" y="287.0" text-anchor="middle">distill &amp; save</text></g><g class="lb"><rect x="322.8" y="361.0" width="112.0" height="20" rx="10"/><text x="378.8" y="375.0" text-anchor="middle">feeds next run</text></g></svg></div>
@@ -512,7 +469,7 @@ viewer.activateAR();</pre>
 
 <section class="slide" data-id="usecases">
   <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Frontend GLB</span><span>Wiring</span><span>Memory</span><span class="on">Use cases</span><span>Why local</span></div>
+    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Wiring</span><span>Memory</span><span class="on">Use cases</span><span>Why local</span></div>
     <h2 class="r">Real outputs across <b>three product families</b> and our <b>video process.</b></h2>
     <div class="r" data-tabs>
       <div class="tabs">
@@ -559,7 +516,7 @@ viewer.activateAR();</pre>
 
 <section class="slide" data-id="next">
   <div class="inner">
-    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Frontend GLB</span><span>Wiring</span><span>Memory</span><span>Use cases</span><span class="on">Why local</span></div>
+    <div class="spine r"><span class="sys">HULL</span><span>Problem</span><span>Wiring</span><span>Memory</span><span>Use cases</span><span class="on">Why local</span></div>
     <div class="r" style="margin-bottom:14px"><span class="status wip">In progress · Not fully automated yet</span></div>
     <h2 class="r">Build the engine once, then <b>run it fully local.</b></h2>
     <p class="sub r">Hull already delivers production motion across three eyewear families with human review gates. Because the geometry intake, Blender scripts, and memory files stay in one portable repository, the entire stack moves cleanly onto local GPU hardware.</p>
@@ -576,7 +533,7 @@ viewer.activateAR();</pre>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Viewer"><div class="vbox"><div class="vbar"><b></b><a href="#" target="_blank" rel="noopener">Open in new tab ↗</a><button type="button">Close ✕</button></div><iframe title="Page" loading="lazy"></iframe></div></div>
 <div class="vpop" id="vpop" role="dialog" aria-modal="true" aria-label="Video"><div class="vpbox"><div class="vpbar"><b></b><button type="button">Close ✕</button></div><video controls playsinline preload="none"></video></div></div>
 <div class="bottom">
-  <span class="count" id="count">01 / 07</span>
+  <span class="count" id="count">01 / 06</span>
   <div class="ctrl">
     <button class="btn" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="#0a0a0a" stroke-width="1.8"><path d="M10 3 5 8l5 5"/></svg></button>
     <button class="btn" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="#0a0a0a" stroke-width="1.8"><path d="m6 3 5 5-5 5"/></svg></button>
